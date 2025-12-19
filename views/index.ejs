@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Razorpay payment</title>
+</head>
+<body>
+    <h1>Pay with Razorpay</h1>
+    Amount <input type="number" id="pay-amount">
+    <button id="rzp-button">pay</button>
+
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        document.querySelector("#rzp-button").onclick=async function(){
+            let amount=document.querySelector("#pay-amount").value;
+
+
+            const order=await fetch("/create-order",{
+                method:POST,
+                headers:{"content-Type":"application/json"},
+                body:JSON.stringify({amount:amount})
+            }).then(res=>res.json())
+            let options={
+                key:"<%=key %>",
+                amount:order.amount,
+                currency:order.currency,
+                name:"demo test",
+                description:"test payment_Transction",
+                order_id:order.id,
+
+                header:async function(response){
+                    console.log(response)
+                    const verify=await fetch("/verify-payment",{
+                        method:"POST",
+                headers:{"content-Type":"application/json"},
+                body:JSON.stringify(response)
+
+                    });
+                    if(verify.ok){
+                        const paymentId=response.razorpay_payment_id;
+                      window.location.href=`/payment-success?paymentId=${paymentId}`
+                    }
+                    else{
+                        alert("Payment verifycation Faield")
+
+                    }
+
+
+                },
+                theme:{color:"#3399cc"}
+
+
+            }
+            const rzp1=new Razorpay(options)
+            rzp1.options();
+
+        }
+    </script>
+</body>
+</html>
